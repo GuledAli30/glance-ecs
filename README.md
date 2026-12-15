@@ -12,24 +12,6 @@ A production-style deployment of [Glance](https://github.com/glanceapp/glance), 
 
 ![Architecture](architecture.png)
 
-```mermaid
-flowchart LR
-    user([User]) -->|HTTPS| cf[Cloudflare DNS<br/>NS delegation]
-    cf --> r53[Route 53<br/>tm.guledali.co.uk]
-    r53 --> alb[Application Load Balancer<br/>443 TLS · 80→443 redirect]
-    acm[ACM Certificate] -.-> alb
-    subgraph vpc[VPC 10.0.0.0/16 · 2 public subnets · 2 AZs]
-        alb -->|8080 · ALB SG only| task[ECS Fargate Task<br/>Glance · distroless · non-root]
-    end
-    ecr[(ECR<br/>images tagged by SHA)] --> task
-    task --> cw[CloudWatch Logs]
-
-    dev([git push]) --> gha[GitHub Actions]
-    gha -->|OIDC AssumeRole| iam[IAM Role]
-    gha -->|build & push| ecr
-    gha -->|terraform apply| tf[(S3 remote state)]
-```
-
 | Layer | Tech |
 |---|---|
 | App | Glance (Go) + custom `/health` route returning `{"status":"ok"}` |
@@ -74,15 +56,35 @@ docker run -p 80:8080 -e APP_VERSION=local glance
 curl localhost/health   # {"status":"ok"}
 ```
 
+![Container running](screenshots/terminal%20running.png)
+![Localhost dashboard](screenshots/localhost.png)
+![Local /health](screenshots/local%20health%20status.png)
+
 
 ## 2. ClickOps (round 1)
 
 Built everything by hand in the console first (VPC, security groups, ACM, ALB, target group, ECS, Route 53), verified it, then tore it all down.
 
+![ECR v1 image](screenshots/glance-ecr-v1.png)
+![VPC](screenshots/glance-vpc.png)
+![ACM certificate](screenshots/glance-acm.png)
+![Target group healthy](screenshots/glance-tg-healthy.png)
+![ECS service running](screenshots/ecs-glance-running.png)
+![HTTPS certificate](screenshots/amazon%20certificate%20padlock.png)
+![ClickOps live site](screenshots/tm.guledali.uk.png)
+
 
 ## 3. Terraform (round 2)
 
 Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile`). Every resource is tagged `Project=glance-ecs`, `ManagedBy=terraform`.
+
+![terraform validate](screenshots/terraform%20validate.png)
+![terraform plan](screenshots/terraform%20plan.png)
+![terraform apply](screenshots/terraform%20apply.png)
+![ECS running (Terraform)](screenshots/ecs-tf.png)
+![Target group healthy (Terraform)](screenshots/glance-tg-tf.png)
+![Route 53 records](screenshots/route%2053-tf.png)
+![Live site (Terraform)](screenshots/Live-Site-tf.png)
 
 
 ## 4. CI/CD
