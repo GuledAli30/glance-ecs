@@ -1,452 +1,148 @@
-<p align="center"><img src="docs/logo.png"></p>
-<h1 align="center">Glance</h1>
-<p align="center">
-  <a href="#installation">Install</a> •
-  <a href="docs/configuration.md#configuring-glance">Configuration</a> •
-  <a href="https://glance.demo.simafri.com/home">Demo</a> •
-  <a href="https://discord.com/invite/7KQ7Xa9kJd">Discord</a> 
-</p>
-<p align="center">
-  <a href="https://github.com/glanceapp/community-widgets">Community widgets</a> •
-  <a href="docs/preconfigured-pages.md">Preconfigured pages</a> •
-  <a href="docs/themes.md">Themes</a>
-</p>
+# Glance on AWS ECS Fargate
 
-<p align="center">A lightweight, highly customizable dashboard that displays<br> your feeds in a beautiful, streamlined interface</p>
+A production-style deployment of [Glance](https://github.com/glanceapp/glance), a self-hosted dashboard, on **AWS ECS Fargate**, provisioned with **modular Terraform** and shipped by **GitHub Actions using OIDC** (no static AWS keys).
 
-![](docs/images/readme-main-image.png)
+🔗 **Live:** https://tm.guledali.co.uk  ·  ❤️ **Health:** https://tm.guledali.co.uk/health
 
-## Features
-### Various widgets
-* RSS feeds
-* Subreddit posts
-* Hacker News posts
-* Weather forecasts
-* YouTube channel uploads
-* Twitch channels
-* Market prices
-* Docker containers status
-* Server stats
-* Custom widgets
-* [and many more...](docs/configuration.md#configuring-glance)
+![Live site](docs/screenshots/hero.png)
 
-### Fast and lightweight
-* Low memory usage
-* Few dependencies
-* Minimal vanilla JS
-* Single <20mb binary available for multiple OSs & architectures and just as small Docker container
-* Uncached pages usually load within ~1s (depending on internet speed and number of widgets)
+---
 
-### Tons of customizability
-* Different layouts
-* As many pages/tabs as you need
-* Numerous configuration options for each widget
-* Multiple styles for some widgets
-* Custom CSS
+## Architecture
 
-### Optimized for mobile devices
-Because you'll want to take it with you on the go.
+```mermaid
+flowchart LR
+    user([User]) -->|HTTPS| cf[Cloudflare DNS<br/>NS delegation]
+    cf --> r53[Route 53<br/>tm.guledali.co.uk]
+    r53 --> alb[Application Load Balancer<br/>443 TLS · 80→443 redirect]
+    acm[ACM Certificate] -.-> alb
+    subgraph vpc[VPC 10.0.0.0/16 · 2 public subnets · 2 AZs]
+        alb -->|8080 · ALB SG only| task[ECS Fargate Task<br/>Glance · distroless · non-root]
+    end
+    ecr[(ECR<br/>images tagged by SHA)] --> task
+    task --> cw[CloudWatch Logs]
 
-![](docs/images/mobile-preview.png)
-
-### Themeable
-Easily create your own theme by tweaking a few numbers or choose from one of the [already available themes](docs/themes.md).
-
-![](docs/images/themes-example.png)
-
-<br>
-
-## Configuration
-Configuration is done through YAML files, to learn more about how the layout works, how to add more pages and how to configure widgets, visit the [configuration documentation](docs/configuration.md#configuring-glance).
-<details>
-<summary><strong>Preview example configuration file</strong></summary>
-<br>
-
-```yaml
-pages:
-  - name: Home
-    columns:
-      - size: small
-        widgets:
-          - type: calendar
-            first-day-of-week: monday
-
-          - type: rss
-            limit: 10
-            collapse-after: 3
-            cache: 12h
-            feeds:
-              - url: https://selfh.st/rss/
-                title: selfh.st
-                limit: 4
-              - url: https://ciechanow.ski/atom.xml
-              - url: https://www.joshwcomeau.com/rss.xml
-                title: Josh Comeau
-              - url: https://samwho.dev/rss.xml
-              - url: https://ishadeed.com/feed.xml
-                title: Ahmad Shadeed
-
-          - type: twitch-channels
-            channels:
-              - theprimeagen
-              - j_blow
-              - piratesoftware
-              - cohhcarnage
-              - christitustech
-              - EJ_SA
-
-      - size: full
-        widgets:
-          - type: group
-            widgets:
-              - type: hacker-news
-              - type: lobsters
-
-          - type: videos
-            channels:
-              - UCXuqSBlHAE6Xw-yeJA0Tunw # Linus Tech Tips
-              - UCR-DXc1voovS8nhAvccRZhg # Jeff Geerling
-              - UCsBjURrPoezykLs9EqgamOA # Fireship
-              - UCBJycsmduvYEL83R_U4JriQ # Marques Brownlee
-              - UCHnyfMqiRRG1u-2MsSQLbXA # Veritasium
-
-          - type: group
-            widgets:
-              - type: reddit
-                subreddit: technology
-                show-thumbnails: true
-              - type: reddit
-                subreddit: selfhosted
-                show-thumbnails: true
-
-      - size: small
-        widgets:
-          - type: weather
-            location: London, United Kingdom
-            units: metric
-            hour-format: 12h
-
-          - type: markets
-            markets:
-              - symbol: SPY
-                name: S&P 500
-              - symbol: BTC-USD
-                name: Bitcoin
-              - symbol: NVDA
-                name: NVIDIA
-              - symbol: AAPL
-                name: Apple
-              - symbol: MSFT
-                name: Microsoft
-
-          - type: releases
-            cache: 1d
-            repositories:
-              - glanceapp/glance
-              - go-gitea/gitea
-              - immich-app/immich
-              - syncthing/syncthing
+    dev([git push]) --> gha[GitHub Actions]
+    gha -->|OIDC AssumeRole| iam[IAM Role]
+    gha -->|build & push| ecr
+    gha -->|terraform apply| tf[(S3 remote state)]
 ```
-</details>
 
-<br>
+| Layer | Tech |
+|---|---|
+| App | Glance (Go) + custom `/health` route returning `{"status":"ok"}` |
+| Container | Multi-stage Dockerfile → `distroless/static:nonroot` |
+| Registry | Amazon ECR (immutable tags, scan on push) |
+| Compute | ECS Fargate behind an ALB |
+| TLS / DNS | ACM + Route 53 (subdomain delegated from Cloudflare) |
+| IaC | Terraform modules: `vpc`, `ecr`, `acm`, `alb`, `ecs` · S3 backend with native locking |
+| CI/CD | GitHub Actions: Terraform CI · Build & Push · Deploy (OIDC) |
 
-## Installation
+---
 
-Choose one of the following methods:
+## Repository structure
 
-<details>
-<summary><strong>Docker compose using provided directory structure (recommended)</strong></summary>
-<br>
+```
+├── Dockerfile               # multi-stage, distroless, non-root
+├── .dockerignore
+├── glance.yml               # dashboard config (theme, banner, widgets)
+├── internal/                # Glance source (+ /health route)
+├── infra/
+│   ├── bootstrap/           # GitHub OIDC provider + IAM role
+│   ├── modules/{vpc,ecr,acm,alb,ecs}/
+│   └── main.tf  variables.tf  outputs.tf  provider.tf
+├── .github/workflows/
+│   ├── terraform-ci.yml     # PRs: fmt, validate, tflint, plan
+│   ├── build.yml            # push to main: build + push image (SHA tag)
+│   └── deploy.yml           # after build: terraform apply + health check
+└── docs/screenshots/
+```
 
-Create a new directory called `glance` as well as the template files within it by running:
+---
+
+## 1. App & container
+
+- Added a `GET /health` handler returning `{"status":"ok"}`.
+- Multi-stage build: `golang:alpine` builder → `gcr.io/distroless/static-debian12:nonroot` runtime (no shell, non-root, tiny image).
+- The deployed version is injected at runtime via `APP_VERSION` and shown in the dashboard banner.
 
 ```bash
-mkdir glance && cd glance && curl -sL https://github.com/glanceapp/docker-compose-template/archive/refs/heads/main.tar.gz | tar -xzf - --strip-components 2
+docker build -t glance .
+docker run -p 80:8080 -e APP_VERSION=local glance
+curl localhost/health   # {"status":"ok"}
 ```
 
-*[click here to view the files that will be created](https://github.com/glanceapp/docker-compose-template/tree/main/root)*
+![Local health](docs/screenshots/local-health.png)
 
-Then, edit the following files as desired:
-* `docker-compose.yml` to configure the port, volumes and other containery things
-* `config/home.yml` to configure the widgets or layout of the home page
-* `config/glance.yml` if you want to change the theme or add more pages
+## 2. ClickOps (round 1)
 
-<details>
-<summary>Other files you may want to edit</summary>
+Built everything by hand in the console first (VPC, security groups, ACM, ALB, target group, ECS, Route 53), verified it, then tore it all down.
 
-* `.env` to configure environment variables that will be available inside configuration files
-* `assets/user.css` to add custom CSS
-</details>
+![ClickOps](docs/screenshots/clickops-site.png)
 
-When ready, run:
+## 3. Terraform (round 2)
+
+Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile`). Every resource is tagged `Project=glance-ecs`, `ManagedBy=terraform`.
+
+![Terraform apply](docs/screenshots/tf-apply.png)
+![ECS running](docs/screenshots/ecs-running.png)
+![Target healthy](docs/screenshots/tg-healthy.png)
+![Tags](docs/screenshots/tags.png)
+
+## 4. CI/CD
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| **Terraform CI** | PR touching `infra/`, manual | `fmt -check`, `validate`, `tflint`, `plan` |
+| **Build & Push** | push to `main`, manual | builds the image, tags with short SHA, pushes to ECR |
+| **Deploy** | after a successful build, manual (`image_tag` input) | `terraform apply`, waits for ECS to stabilise, curls `/health`, fails if unhealthy |
+
+Authentication uses **GitHub OIDC**, with no AWS access keys stored anywhere.
+
+![Actions](docs/screenshots/actions.png)
+![Deploy summary](docs/screenshots/deploy-summary.png)
+
+---
+
+## Reproduce it
+
+**Prerequisites:** AWS CLI, Terraform ≥ 1.10, Docker, a domain with a Route 53 hosted zone.
 
 ```bash
-docker compose up -d
+# 1. State bucket (one-off)
+aws s3api create-bucket --bucket <bucket> --region eu-west-2 \
+  --create-bucket-configuration LocationConstraint=eu-west-2
+aws s3api put-bucket-versioning --bucket <bucket> --versioning-configuration Status=Enabled
+
+# 2. OIDC role for GitHub Actions
+cd infra/bootstrap && terraform init && terraform apply
+# add the role_arn output as the repo secret AWS_ROLE_ARN
+
+# 3. Infrastructure
+cd .. && terraform init && terraform apply
+
+# 4. From now on: git push → build → deploy → health check
 ```
 
-If you encounter any issues, you can check the logs by running:
+Tear down with `terraform destroy` from `infra/`.
 
-```bash
-docker compose logs
-```
+---
 
-<hr>
-</details>
+## Challenges & lessons
 
-<details>
-<summary><strong>Docker compose manual</strong></summary>
-<br>
+- **OIDC `Not authorized to perform sts:AssumeRoleWithWebIdentity`**: GitHub now issues `sub` claims with immutable IDs (`repo:Owner@<id>/repo@<id>:ref:...`). I decoded the token in a debug step, updated the trust policy to match, and added `sts:TagSession`. This is also safer, because a re-created repo with the same name can't assume the role.
+- **`for_each` unknown at plan/import time** on the ACM validation records: switched to a single, statically addressed record.
+- **`CannotPullContainerError`**: Terraform referenced an image tag that hadn't been pushed yet. The pipeline now enforces build-before-deploy.
+- **Third-party widgets (YouTube, Reddit) blocked from cloud IPs**: replaced with DevOps RSS feeds and tool releases.
+- **Cloudflare domain + Route 53**: delegated the `tm` subdomain via NS records rather than moving the whole domain.
 
-Create a `docker-compose.yml` file with the following contents:
+## Security notes
 
-```yaml
-services:
-  glance:
-    container_name: glance
-    image: glanceapp/glance
-    restart: unless-stopped
-    volumes:
-      - ./config:/app/config
-    ports:
-      - 8080:8080
-```
+- Tasks only accept traffic from the ALB security group; only 80/443 are public.
+- Non-root, distroless runtime image; immutable ECR tags with scan on push.
+- No long-lived credentials: OIDC, with the role scoped to this repository's immutable IDs.
+- The CI role uses `AdministratorAccess` for simplicity. In production I'd scope it to the exact services Terraform manages.
 
-Then, create a new directory called `config` and download the example starting [`glance.yml`](https://github.com/glanceapp/glance/blob/main/docs/glance.yml) file into it by running:
+## Credits
 
-```bash
-mkdir config && wget -O config/glance.yml https://raw.githubusercontent.com/glanceapp/glance/refs/heads/main/docs/glance.yml
-```
-
-Feel free to edit the `glance.yml` file to your liking, and when ready run:
-
-```bash
-docker compose up -d
-```
-
-If you encounter any issues, you can check the logs by running:
-
-```bash
-docker logs glance
-```
-
-<hr>
-</details>
-
-<details>
-<summary><strong>Manual binary installation</strong></summary>
-<br>
-
-Precompiled binaries are available for Linux, Windows and macOS (x86, x86_64, ARM and ARM64 architectures).
-
-### Linux
-
-Visit the [latest release page](https://github.com/glanceapp/glance/releases/latest) for available binaries. You can place the binary in `/opt/glance/` and have it start with your server via a [systemd service](https://linuxhandbook.com/create-systemd-services/). By default, when running the binary, it will look for a `glance.yml` file in the directory it's placed in. To specify a different path for the config file, use the `--config` option:
-
-```bash
-/opt/glance/glance --config /etc/glance.yml
-```
-
-To grab a starting template for the config file, run:
-
-```bash
-wget https://raw.githubusercontent.com/glanceapp/glance/refs/heads/main/docs/glance.yml
-```
-
-### Windows
-
-Download and extract the executable from the [latest release](https://github.com/glanceapp/glance/releases/latest) (most likely the file called `glance-windows-amd64.zip` if you're on a 64-bit system) and place it in a folder of your choice. Then, create a new text file called `glance.yml` in the same folder and paste the content from [here](https://raw.githubusercontent.com/glanceapp/glance/refs/heads/main/docs/glance.yml) in it. You should then be able to run the executable and access the dashboard by visiting `http://localhost:8080` in your browser.
-
-
-
-<hr>
-</details>
-
-<details>
-<summary><strong>Other</strong></summary>
-<br>
-
-Glance can also be installed through the following 3rd party channels:
-* [Proxmox VE Helper Script](https://community-scripts.org/scripts/glance?id=glance)
-* [NixOS package](https://search.nixos.org/packages?channel=unstable&show=glance)
-* [Hostinger](https://www.hostinger.com/vps/docker/glance)
-* [Coolify.io](https://coolify.io/docs/services/glance/)
-* [Podway](https://podway.io/start?app=glance&ref=docs-glance)
-* [Simafri](https://www.simafri.com/en/guides/self-host-glance/)
-* [CoreHost](https://corehost.io/p/glance?utm_source=github&utm_medium=readme)
-* [Weeny Cloud](https://weeny.cloud/deploy/glance)
-* [NodeRings](https://noderings.com/deploy/glance)
-
-<hr>
-</details>
-
-<br>
-
-## Common issues
-<details>
-<summary><strong>Requests timing out</strong></summary>
-
-The most common cause of this is when using Pi-Hole, AdGuard Home or other ad-blocking DNS services, which by default have a fairly low rate limit. Depending on the number of widgets you have in a single page, this limit can very easily be exceeded. To fix this, increase the rate limit in the settings of your DNS service.
-
-If using Podman, in some rare cases the timeout can be caused by an unknown issue, in which case it may be resolved by adding the following to the bottom of your `docker-compose.yml` file:
-```yaml
-networks:
-  podman:
-    external: true
-```
-</details>
-
-<details>
-<summary><strong>Broken layout for markets, bookmarks or other widgets</strong></summary>
-
-This is almost always caused by the browser extension Dark Reader. To fix this, disable dark mode for the domain where Glance is hosted.
-</details>
-
-<details>
-<summary><strong>cannot unmarshal !!map into []glance.page</strong></summary>
-
-The most common cause of this is having a `pages` key in your `glance.yml` and then also having a `pages` key inside one of your included pages. To fix this, remove the `pages` key from the top of your included pages.
-
-</details>
-
-<br>
-
-## FAQ
-<details>
-<summary><strong>Does the information on the page update automatically?</strong></summary>
-No, a page refresh is required to update the information. Some things do dynamically update where it makes sense, like the clock widget and the relative time showing how long ago something happened.
-</details>
-
-<details>
-<summary><strong>How frequently do widgets update?</strong></summary>
-No requests are made periodically in the background, information is only fetched upon loading the page and then cached. The default cache lifetime is different for each widget and can be configured.
-</details>
-
-<details>
-<summary><strong>Can I create my own widgets?</strong></summary>
-
-Yes, there are multiple ways to create custom widgets:
-* `iframe` widget - allows you to embed things from other websites
-* `html` widget - allows you to insert your own static HTML
-* `extension` widget - fetch HTML from a URL
-* `custom-api` widget - fetch JSON from a URL and render it using custom HTML
-</details>
-
-<details>
-<summary><strong>Can I change the title of a widget?</strong></summary>
-
-Yes, the title of all widgets can be changed by specifying the `title` property in the widget's configuration:
-
-```yaml
-- type: rss
-  title: My custom title
-
-- type: markets
-  title: My custom title
-
-- type: videos
-  title: My custom title
-
-# and so on for all widgets...
-```
-</details>
-
-<br>
-
-## Feature requests
-
-New feature suggestions are always welcome and will be considered, though please keep in mind that some of them may be out of scope for what the project is trying to achieve (or is reasonably capable of). If you have an idea for a new feature and would like to share it, you can do so [here](https://github.com/glanceapp/glance/issues/new?template=feature_request.yml).
-
-Feature requests are tagged with one of the following:
-
-* [Roadmap](https://github.com/glanceapp/glance/labels/roadmap) - will be implemented in a future release
-* [Backlog](https://github.com/glanceapp/glance/labels/backlog) - may be implemented in the future but needs further feedback or interest from the community
-* [Icebox](https://github.com/glanceapp/glance/labels/icebox) - no plans to implement as it doesn't currently align with the project's goals or capabilities, may be revised at a later date
-
-<br>
-
-## Building from source
-
-Choose one of the following methods:
-
-<details>
-<summary><strong>Build binary with Go</strong></summary>
-<br>
-
-Requirements: [Go](https://go.dev/dl/) >= v1.23
-
-To build the project for your current OS and architecture, run:
-
-```bash
-go build -o build/glance .
-```
-
-To build for a specific OS and architecture, run:
-
-```bash
-GOOS=linux GOARCH=amd64 go build -o build/glance .
-```
-
-[*click here for a full list of GOOS and GOARCH combinations*](https://go.dev/doc/install/source#:~:text=$GOOS%20and%20$GOARCH)
-
-Alternatively, if you just want to run the app without creating a binary, like when you're testing out changes, you can run:
-
-```bash
-go run .
-```
-<hr>
-</details>
-
-<details>
-<summary><strong>Build project and Docker image with Docker</strong></summary>
-<br>
-
-Requirements: [Docker](https://docs.docker.com/engine/install/)
-
-To build the project and image using just Docker, run:
-
-*(replace `owner` with your name or organization)*
-
-```bash
-docker build -t owner/glance:latest .
-```
-
-If you wish to push the image to a registry (by default Docker Hub), run:
-
-```bash
-docker push owner/glance:latest
-```
-
-<hr>
-</details>
-
-<br>
-
-## Contributing guidelines
-
-* Before working on a new feature it's preferable to submit a feature request first and state that you'd like to implement it yourself
-* Please don't submit PRs for feature requests that are either in the roadmap<sup>[1]</sup>, backlog<sup>[2]</sup> or icebox<sup>[3]</sup>
-* Use `dev` for the base branch if you're adding new features or fixing bugs, otherwise use `main`
-* Avoid introducing new dependencies
-* Avoid making backwards-incompatible configuration changes
-* Avoid introducing new colors or hard-coding colors, use the standard `primary`, `positive` and `negative`
-* For icons, try to use [heroicons](https://heroicons.com/) where applicable
-* Provide a screenshot of the changes if UI related where possible
-* No `package.json`
-
-<details>
-<summary><strong><sup>[1] [2] [3]</sup></strong></summary>
-
-[1] The feature likely already has work put into it that may conflict with your implementation
-
-[2] The demand, implementation or functionality for this feature is not yet clear
-
-[3] No plans to add this feature for the time being
-
-</details>
-
-<br>
-
-## Thank you
-
-To all the people who were generous enough to [sponsor](https://github.com/sponsors/glanceapp) the project and to everyone who has contributed in any way, be it PRs, submitting issues, helping others in the discussions or Discord server, creating guides and tools or just mentioning Glance on social media. Your support is greatly appreciated and helps keep the project going.
+Glance by [glanceapp](https://github.com/glanceapp/glance), licensed under AGPL-3.0. Infrastructure, pipelines and customisation by **Guled Ali**.
