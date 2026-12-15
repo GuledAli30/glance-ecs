@@ -1,0 +1,28 @@
+name: Build & Push
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["infra/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: eu-west-2
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/glance:${GITHUB_SHA::7}
+          docker build -t $IMAGE .
+          docker push $IMAGE
+          echo "### 🐳 Pushed \`$IMAGE\`" >> $GITHUB_STEP_SUMMARY

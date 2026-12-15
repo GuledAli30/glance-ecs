@@ -1,0 +1,50 @@
+name: Deploy
+on:
+  workflow_run:
+    workflows: ["Build & Push"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy (short SHA)"
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency: deploy-prod
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.image_tag || github.event.workflow_run.head_sha }}
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: eu-west-2
+      - name: Short tag
+        run: echo "TAG=${TAG::7}" >> $GITHUB_ENV
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -var="image_tag=$TAG" -out=tfplan
+      - run: terraform apply -input=false tfplan
+      - name: Wait for ECS to stabilise
+        run: aws ecs wait services-stable --cluster glance-cluster --services glance-service
+      - name: Health check
+        run: |
+          for i in {1..10}; do
+            if curl -fsS https://tm.guledali.co.uk/health | grep -q '"ok"'; then
+              echo "### ✅ Deployed \`$TAG\`, healthy" >> $GITHUB_STEP_SUMMARY; exit 0
+            fi
+            sleep 10
+          done
+          echo "### ❌ Health check failed for \`$TAG\`" >> $GITHUB_STEP_SUMMARY; exit 1
