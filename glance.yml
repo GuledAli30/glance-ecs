@@ -9,7 +9,6 @@ theme:
 branding:
   app-name: "Guled's Dashboard"
   logo-text: "GA"
-  
 
 pages:
   - name: Home
@@ -23,8 +22,7 @@ pages:
             shipped by <span class="color-primary">GitHub Actions (OIDC)</span>
             <br><small>version ${APP_VERSION}</small>
           </p>
-    # Optionally, if you only have a single page you can hide the desktop navigation for a cleaner look
-    # hide-desktop-navigation: true
+
     columns:
       - size: small
         widgets:
@@ -62,31 +60,21 @@ pages:
               - type: hacker-news
               - type: lobsters
 
-          - type: videos
-            channels:
-              - UCXuqSBlHAE6Xw-yeJA0Tunw # Linus Tech Tips
-              - UCR-DXc1voovS8nhAvccRZhg # Jeff Geerling
-              - UCsBjURrPoezykLs9EqgamOA # Fireship
-              - UCBJycsmduvYEL83R_U4JriQ # Marques Brownlee
-              - UCHnyfMqiRRG1u-2MsSQLbXA # Veritasium
-
-          - type: group
-            widgets:
-              - type: reddit
-                subreddit: technology
-                show-thumbnails: true
-              - type: reddit
-                subreddit: selfhosted
-                show-thumbnails: true
+          - type: rss
+            title: DevOps & Cloud
+            style: detailed-list
+            limit: 6
+            feeds:
+              - url: https://aws.amazon.com/blogs/aws/feed/
+              - url: https://www.hashicorp.com/blog/feed.xml
+              - url: https://github.blog/feed/
 
       - size: small
         widgets:
           - type: weather
             location: London, United Kingdom
-            units: metric # alternatively "imperial"
-            hour-format: 12h # alternatively "24h"
-            # Optionally hide the location from being displayed in the widget
-            # hide-location: true
+            units: metric
+            hour-format: 12h
 
           - type: markets
             markets:
@@ -103,26 +91,8 @@ pages:
 
           - type: releases
             cache: 1d
-            # Without authentication the Github API allows for up to 60 requests per hour. You can create a
-            # read-only token from your Github account settings and use it here to increase the limit.
-            # token: ...
             repositories:
               - glanceapp/glance
-              - go-gitea/gitea
-              - immich-app/immich
-              - syncthing/syncthing
-
-  # Add more pages here:
-  # - name: Your page name
-  #   columns:
-  #     - size: small
-  #       widgets:
-  #         # Add widgets here
-
-  #     - size: full
-  #       widgets:
-  #         # Add widgets here
-
-  #     - size: small
-  #       widgets:
-  #         # Add widgets here
+              - hashicorp/terraform
+              - aws/aws-cli
+              - kubernetes/kubernetes
