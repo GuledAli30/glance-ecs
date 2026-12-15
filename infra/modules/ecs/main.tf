@@ -57,6 +57,7 @@ resource "aws_ecs_task_definition" "this" {
     name         = var.name
     image        = var.image
     essential    = true
+    environment  = [{ name = "APP_VERSION", value = var.image_tag }]
     portMappings = [{ containerPort = 8080, protocol = "tcp" }]
     logConfiguration = {
       logDriver = "awslogs"

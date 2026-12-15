@@ -10,7 +10,7 @@ branding:
   app-name: "Guled's Dashboard"
   logo-text: "GA"
   
-  
+
 pages:
   - name: Home
     head-widgets:
@@ -21,6 +21,7 @@ pages:
             <span class="color-primary">AWS ECS Fargate</span> · ALB · Route 53 · ACM ·
             provisioned with <span class="color-primary">Terraform</span> ·
             shipped by <span class="color-primary">GitHub Actions (OIDC)</span>
+            <br><small>version ${APP_VERSION}</small>
           </p>
     # Optionally, if you only have a single page you can hide the desktop navigation for a cleaner look
     # hide-desktop-navigation: true
