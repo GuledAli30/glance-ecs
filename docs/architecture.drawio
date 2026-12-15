@@ -1,0 +1,149 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Glance on ECS" id="glance-ecs">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title" value="&lt;b&gt;Glance on AWS ECS Fargate&lt;/b&gt;&lt;br&gt;Terraform · GitHub Actions (OIDC) · https://tm.guledali.co.uk" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="700" height="50" as="geometry"/>
+        </mxCell>
+
+        <!-- Users / DNS outside AWS -->
+        <mxCell id="user" value="Users" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.users;" vertex="1" parent="1">
+          <mxGeometry x="60" y="200" width="60" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="cf" value="Cloudflare DNS&lt;br&gt;guledali.co.uk&lt;br&gt;(NS records → Route 53)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="330" width="130" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- AWS Cloud -->
+        <mxCell id="aws" value="AWS Cloud" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_aws_cloud_alt;strokeColor=#232F3E;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#232F3E;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="220" y="90" width="1180" height="720" as="geometry"/>
+        </mxCell>
+
+        <!-- Global services -->
+        <mxCell id="r53" value="Route 53&lt;br&gt;zone: tm.guledali.co.uk&lt;br&gt;A (Alias) → ALB" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.route_53;" vertex="1" parent="aws">
+          <mxGeometry x="40" y="110" width="60" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="acm" value="ACM&lt;br&gt;TLS cert (DNS validated)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.certificate_manager_3;" vertex="1" parent="aws">
+          <mxGeometry x="40" y="290" width="60" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Region -->
+        <mxCell id="region" value="Region: eu-west-2 (London)" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#00A4A6;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#147EBA;dashed=1;" vertex="1" parent="aws">
+          <mxGeometry x="180" y="50" width="980" height="650" as="geometry"/>
+        </mxCell>
+
+        <!-- VPC -->
+        <mxCell id="vpc" value="VPC 10.0.0.0/16" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_vpc2;strokeColor=#8C4FFF;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#AAB7B8;dashed=0;" vertex="1" parent="region">
+          <mxGeometry x="20" y="40" width="600" height="420" as="geometry"/>
+        </mxCell>
+        <mxCell id="igw" value="Internet&lt;br&gt;Gateway" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.internet_gateway;" vertex="1" parent="vpc">
+          <mxGeometry x="10" y="170" width="50" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="az1" value="Public subnet · AZ a · 10.0.0.0/24" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=11;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;grStroke=0;strokeColor=#7AA116;fillColor=#F2F6E8;verticalAlign=top;align=left;spacingLeft=30;fontColor=#248814;dashed=0;" vertex="1" parent="vpc">
+          <mxGeometry x="90" y="40" width="490" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="az2" value="Public subnet · AZ b · 10.0.1.0/24" style="points=[];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=11;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;grStroke=0;strokeColor=#7AA116;fillColor=#F2F6E8;verticalAlign=top;align=left;spacingLeft=30;fontColor=#248814;dashed=0;" vertex="1" parent="vpc">
+          <mxGeometry x="90" y="230" width="490" height="170" as="geometry"/>
+        </mxCell>
+
+        <!-- ALB spans both subnets (placed in VPC) -->
+        <mxCell id="albsg" value="alb-sg: 80/443 from 0.0.0.0/0" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#DD344C;fontColor=#DD344C;fontSize=10;verticalAlign=top;" vertex="1" parent="vpc">
+          <mxGeometry x="110" y="120" width="170" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="alb" value="Application Load Balancer&lt;br&gt;HTTPS :443 → target group&lt;br&gt;HTTP :80 → 301 to HTTPS" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.application_load_balancer;" vertex="1" parent="vpc">
+          <mxGeometry x="165" y="170" width="60" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- ECS service spanning AZs -->
+        <mxCell id="ecssg" value="ECS cluster: glance-cluster · service: glance-service&lt;br&gt;ecs-sg: 8080 from alb-sg only" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#ED7100;fontColor=#ED7100;fontSize=10;verticalAlign=top;" vertex="1" parent="vpc">
+          <mxGeometry x="330" y="70" width="230" height="310" as="geometry"/>
+        </mxCell>
+        <mxCell id="task" value="Fargate task&lt;br&gt;Glance :8080&lt;br&gt;distroless · non-root&lt;br&gt;0.25 vCPU / 0.5 GB" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.fargate;" vertex="1" parent="vpc">
+          <mxGeometry x="415" y="120" width="60" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="task2" value="(spare capacity in AZ b&lt;br&gt;— scale desired_count)" style="text;html=1;align=center;fontSize=10;fontColor=#999999;" vertex="1" parent="vpc">
+          <mxGeometry x="375" y="300" width="140" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Regional services outside VPC -->
+        <mxCell id="ecr" value="ECR: glance&lt;br&gt;immutable SHA tags&lt;br&gt;scan on push" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecr;" vertex="1" parent="region">
+          <mxGeometry x="720" y="70" width="60" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="cw" value="CloudWatch Logs&lt;br&gt;/ecs/glance (7 days)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_2;" vertex="1" parent="region">
+          <mxGeometry x="720" y="230" width="60" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="s3" value="S3: glance-tfstate-guledali&lt;br&gt;Terraform state&lt;br&gt;versioned · lockfile" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="region">
+          <mxGeometry x="720" y="390" width="60" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="iam" value="IAM&lt;br&gt;OIDC provider + role&lt;br&gt;glance-github-actions&lt;br&gt;(+ task execution role)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;" vertex="1" parent="region">
+          <mxGeometry x="400" y="520" width="60" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- CI/CD -->
+        <mxCell id="gh" value="&lt;b&gt;GitHub Actions&lt;/b&gt;&lt;br&gt;1. Terraform CI (PR): fmt · validate · tflint · plan&lt;br&gt;2. Build &amp;amp; Push: docker build → tag short SHA → ECR&lt;br&gt;3. Deploy: terraform apply → wait ECS stable → curl /health" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#24292e;fontColor=#ffffff;strokeColor=none;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="220" y="870" width="420" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="dev" value="Developer&lt;br&gt;git push → main" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#232F3D;strokeColor=none;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.user;" vertex="1" parent="1">
+          <mxGeometry x="60" y="880" width="50" height="50" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges: request path -->
+        <mxCell id="e1" value="1. DNS lookup" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;fontSize=10;" edge="1" parent="1" source="user" target="cf">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="2. delegated to" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;fontSize=10;" edge="1" parent="1" source="cf" target="r53">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" value="3. HTTPS :443" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeWidth=2;strokeColor=#147EBA;fontSize=10;" edge="1" parent="1" source="user" target="igw">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeWidth=2;strokeColor=#147EBA;" edge="1" parent="1" source="igw" target="alb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" value="4. forward :8080&lt;br&gt;health check /health" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeWidth=2;strokeColor=#147EBA;fontSize=10;" edge="1" parent="1" source="alb" target="task">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="TLS cert" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="acm" target="alb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" value="alias" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="r53" target="alb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" value="pull image (via IGW, public IP)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="ecr" target="task">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" value="logs" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="task" target="cw">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges: CI/CD path -->
+        <mxCell id="c1" value="push" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#2E7D32;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="dev" target="gh">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="OIDC token → AssumeRoleWithWebIdentity" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#2E7D32;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="gh" target="iam">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="push image :sha" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#2E7D32;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="gh" target="ecr">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1100" y="900"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c4" value="terraform state" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#2E7D32;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="gh" target="s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1000" y="930"/></Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Legend -->
+        <mxCell id="legend" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#147EBA&quot;&gt;━━ blue&lt;/font&gt;: user request path&lt;br&gt;&lt;font color=&quot;#2E7D32&quot;&gt;━━ green&lt;/font&gt;: CI/CD path&lt;br&gt;- - - dashed: supporting dependency" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1430" y="110" width="230" height="90" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

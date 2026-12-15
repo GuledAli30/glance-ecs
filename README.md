@@ -4,11 +4,13 @@ A production-style deployment of [Glance](https://github.com/glanceapp/glance), 
 
 🔗 **Live:** https://tm.guledali.co.uk  ·  ❤️ **Health:** https://tm.guledali.co.uk/health
 
-![Live site](docs/screenshots/hero.png)
+![Live site](screenshots/tm.guledali.co.uk_.png)
 
 ---
 
 ## Architecture
+
+![Architecture](architecture.png)
 
 ```mermaid
 flowchart LR
@@ -55,7 +57,7 @@ flowchart LR
 │   ├── terraform-ci.yml     # PRs: fmt, validate, tflint, plan
 │   ├── build.yml            # push to main: build + push image (SHA tag)
 │   └── deploy.yml           # after build: terraform apply + health check
-└── docs/screenshots/
+├── screenshots/
 ```
 
 ---
@@ -72,22 +74,16 @@ docker run -p 80:8080 -e APP_VERSION=local glance
 curl localhost/health   # {"status":"ok"}
 ```
 
-![Local health](docs/screenshots/local-health.png)
 
 ## 2. ClickOps (round 1)
 
 Built everything by hand in the console first (VPC, security groups, ACM, ALB, target group, ECS, Route 53), verified it, then tore it all down.
 
-![ClickOps](docs/screenshots/clickops-site.png)
 
 ## 3. Terraform (round 2)
 
 Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile`). Every resource is tagged `Project=glance-ecs`, `ManagedBy=terraform`.
 
-![Terraform apply](docs/screenshots/tf-apply.png)
-![ECS running](docs/screenshots/ecs-running.png)
-![Target healthy](docs/screenshots/tg-healthy.png)
-![Tags](docs/screenshots/tags.png)
 
 ## 4. CI/CD
 
@@ -99,8 +95,9 @@ Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile
 
 Authentication uses **GitHub OIDC**, with no AWS access keys stored anywhere.
 
-![Actions](docs/screenshots/actions.png)
-![Deploy summary](docs/screenshots/deploy-summary.png)
+![Pipelines](screenshots/ci%3Acd-pipelines.png)
+![Deploy summary](screenshots/ci%3Acd-deploy.png)
+![ECR SHA tag](screenshots/ecr-tag-cicd.png)
 
 ---
 
