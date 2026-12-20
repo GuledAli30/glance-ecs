@@ -145,3 +145,7 @@ Tear down with `terraform destroy` from `infra/`.
 ## Credits
 
 Glance by [glanceapp](https://github.com/glanceapp/glance), licensed under AGPL-3.0. Infrastructure, pipelines and customisation by **Guled Ali**.
+
+### Deploying infra-only changes
+The build workflow skips changes that only touch `infra/`, so Deploy won't run on its own.
+After merging one, go to GitHub > Actions > Deploy > "Run workflow" and enter the image tag that's currently live.
