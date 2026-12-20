@@ -140,7 +140,7 @@ Tear down with `terraform destroy` from `infra/`.
 - Tasks only accept traffic from the ALB security group; only 80/443 are public.
 - Non-root, distroless runtime image; immutable ECR tags with scan on push.
 - No long-lived credentials: OIDC, with the role scoped to this repository's immutable IDs.
-- The CI role uses `AdministratorAccess` for simplicity. In production I'd scope it to the exact services Terraform manages.
+- The CI role uses GitHub OIDC and only trusts the main branch and pull requests. It has a least-privilege policy covering only the services this stack uses. IAM access is limited to glance-* roles, and the role is blocked from editing its own permissions.
 
 ## Credits
 
