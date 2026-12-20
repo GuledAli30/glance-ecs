@@ -33,7 +33,7 @@ module "ecs" {
   alb_sg_id        = module.alb.alb_sg_id
   target_group_arn = module.alb.target_group_arn
   image            = "${module.ecr.repository_url}:${var.image_tag}"
-    image_tag        = var.image_tag
+  image_tag        = var.image_tag
 }
 
 resource "aws_route53_record" "app" {
