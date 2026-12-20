@@ -19,7 +19,7 @@ A production-style deployment of [Glance](https://github.com/glanceapp/glance), 
 | Registry | Amazon ECR (immutable tags, scan on push) |
 | Compute | ECS Fargate behind an ALB |
 | TLS / DNS | ACM + Route 53 (subdomain delegated from Cloudflare) |
-| IaC | Terraform modules: `vpc`, `ecr`, `acm`, `alb`, `ecs` · S3 backend with native locking |
+| IaC | Terraform modules: `vpc`, `ecr`, `acm`, `alb`, `ecs` · S3 backend with native locking · pinned Terraform and provider versions |
 | CI/CD | GitHub Actions: Terraform CI · Build & Push · Deploy (OIDC) |
 
 ---
@@ -32,7 +32,7 @@ A production-style deployment of [Glance](https://github.com/glanceapp/glance), 
 ├── glance.yml               # dashboard config (theme, banner, widgets)
 ├── internal/                # Glance source (+ /health route)
 ├── infra/
-│   ├── bootstrap/           # GitHub OIDC provider + IAM role
+│   ├── bootstrap/           # GitHub OIDC provider + least-privilege CI role
 │   ├── modules/{vpc,ecr,acm,alb,ecs}/
 │   └── main.tf  variables.tf  outputs.tf  provider.tf
 ├── .github/workflows/
@@ -76,7 +76,9 @@ Built everything by hand in the console first (VPC, security groups, ACM, ALB, t
 
 ## 3. Terraform (round 2)
 
-Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile`). Every resource is tagged `Project=glance-ecs`, `ManagedBy=terraform`.
+Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile`). Every resource is tagged `Project=glance-ecs`, `ManagedBy=terraform`, and every module pins its Terraform and AWS provider versions.
+
+`image_tag` has no default, so every apply must state which image it deploys. This stops a local `terraform apply` from silently rolling the service back to an old image.
 
 ![terraform validate](screenshots/terraform%20validate.png)
 ![terraform plan](screenshots/terraform%20plan.png)
@@ -91,15 +93,18 @@ Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| **Terraform CI** | PR touching `infra/`, manual | `fmt -check`, `validate`, `tflint`, `plan` |
+| **Terraform CI** | PR touching `infra/`, manual | `fmt -check`, `validate`, `tflint`, then `plan` against the image tag that is currently live, so the plan only shows real infrastructure changes |
 | **Build & Push** | push to `main`, manual | builds the image, tags with short SHA, pushes to ECR |
 | **Deploy** | after a successful build, manual (`image_tag` input) | `terraform apply`, waits for ECS to stabilise, curls `/health`, fails if unhealthy |
 
 Authentication uses **GitHub OIDC**, with no AWS access keys stored anywhere.
 
+**Infra-only changes:** Build & Push ignores changes under `infra/` and docs, so Deploy doesn't run on its own after them. Once an infra PR is merged, run **Actions › Deploy › Run workflow** with the image tag that is currently live.
+
 ![Pipelines](screenshots/ci%3Acd-pipelines.png)
 ![Deploy summary](screenshots/ci%3Acd-deploy.png)
 ![ECR SHA tag](screenshots/ecr-tag-cicd.png)
+![Live site deployed by the least-privilege CI role](screenshots/live-site-least-priv.png)
 
 ---
 
@@ -117,13 +122,15 @@ aws s3api put-bucket-versioning --bucket <bucket> --versioning-configuration Sta
 cd infra/bootstrap && terraform init && terraform apply
 # add the role_arn output as the repo secret AWS_ROLE_ARN
 
-# 3. Infrastructure
-cd .. && terraform init && terraform apply
+# 3. Infrastructure: run Actions › Deploy manually once (any image_tag) to create
+#    the stack, including the ECR repo
 
-# 4. From now on: git push → build → deploy → health check
+# 4. Run Actions › Build & Push: it pushes the first image and triggers Deploy
+
+# From now on: git push → build → deploy → health check
 ```
 
-Tear down with `terraform destroy` from `infra/`.
+Tear down from `infra/` with `terraform destroy -var="image_tag=x"` (any value works). If ECR still holds images, first run `aws ecr delete-repository --repository-name glance --force`.
 
 ---
 
@@ -139,13 +146,10 @@ Tear down with `terraform destroy` from `infra/`.
 
 - Tasks only accept traffic from the ALB security group; only 80/443 are public.
 - Non-root, distroless runtime image; immutable ECR tags with scan on push.
-- No long-lived credentials: OIDC, with the role scoped to this repository's immutable IDs.
-- The CI role uses GitHub OIDC and only trusts the main branch and pull requests. It has a least-privilege policy covering only the services this stack uses. IAM access is limited to glance-* roles, and the role is blocked from editing its own permissions.
+- No long-lived credentials: GitHub OIDC, with the role's trust policy pinned to this repository's immutable IDs.
+- The CI role can only be assumed from the `main` branch and from pull requests, not from any other branch.
+- The CI role follows least privilege: it has a custom policy covering only the services this stack uses (ECS, ECR, ELB, VPC networking, ACM, Route 53, CloudWatch Logs, and the state bucket). IAM access is limited to `glance-*` roles, and an explicit deny stops the role from editing its own permissions.
 
 ## Credits
 
 Glance by [glanceapp](https://github.com/glanceapp/glance), licensed under AGPL-3.0. Infrastructure, pipelines and customisation by **Guled Ali**.
-
-### Deploying infra-only changes
-The build workflow skips changes that only touch `infra/`, so Deploy won't run on its own.
-After merging one, go to GitHub > Actions > Deploy > "Run workflow" and enter the image tag that's currently live.
