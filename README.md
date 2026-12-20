@@ -2,15 +2,24 @@
 
 A production-style deployment of [Glance](https://github.com/glanceapp/glance), a self-hosted dashboard, on **AWS ECS Fargate**, provisioned with **modular Terraform** and shipped by **GitHub Actions using OIDC** (no static AWS keys).
 
-🔗 **Live:** https://tm.guledali.co.uk  ·  ❤️ **Health:** https://tm.guledali.co.uk/health
+🔗 **Live:** https://tm.guledali.co.uk  ·  **Health:** https://tm.guledali.co.uk/health
 
-![Live site](screenshots/tm.guledali.co.uk_.png)
+## Overview
+
+Glance, an open-source Go dashboard, running on **ECS Fargate** behind an ALB, with HTTPS on a custom domain through ACM and Route 53. The stack was built by hand in the console first, then rebuilt as modular Terraform.
+
+GitHub Actions handles the rest. Pull requests are linted and planned, and merges to `main` build a SHA-tagged image and deploy it behind a health check. The pipeline authenticates through OIDC, with a least-privilege role scoped to `main` and pull requests.
+
+![Live site deployed by the pipeline](screenshots/live-site-least-priv.png)
+*The live dashboard, deployed end to end by GitHub Actions using the least-privilege CI role.*
 
 ---
 
 ## Architecture
 
 ![Architecture](architecture.png)
+*How traffic flows from users to the Fargate task, and how GitHub Actions deploys into AWS.*
+
 
 | Layer | Tech |
 |---|---|
@@ -57,36 +66,72 @@ curl localhost/health   # {"status":"ok"}
 ```
 
 ![Container running](screenshots/terminal%20running.png)
+*The container running locally from the multi-stage image.*
+
 ![Localhost dashboard](screenshots/localhost.png)
+*The dashboard served on localhost.*
+
 ![Local /health](screenshots/local%20health%20status.png)
+*The custom `/health` endpoint returning `{"status":"ok"}`.*
+
 
 
 ## 2. ClickOps (round 1)
 
+The screenshots below walk through the manual build, from the first image in ECR to the site live over HTTPS.
+
 Built everything by hand in the console first (VPC, security groups, ACM, ALB, target group, ECS, Route 53), verified it, then tore it all down.
 
 ![ECR v1 image](screenshots/glance-ecr-v1.png)
+*The first image pushed to ECR by hand.*
+
 ![VPC](screenshots/glance-vpc.png)
+*The VPC with public subnets across two availability zones.*
+
 ![ACM certificate](screenshots/glance-acm.png)
+*The ACM certificate, issued after DNS validation.*
+
 ![Target group healthy](screenshots/glance-tg-healthy.png)
+*The ALB target group reporting the task as healthy.*
+
 ![ECS service running](screenshots/ecs-glance-running.png)
+*The ECS service with its Fargate task running.*
+
 ![HTTPS certificate](screenshots/amazon%20certificate%20padlock.png)
+*The browser showing a valid Amazon-issued certificate.*
+
 ![ClickOps live site](screenshots/tm.guledali.uk.png)
+*The site live on the custom domain, built entirely by hand.*
+
 
 
 ## 3. Terraform (round 2)
 
-Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile`). Every resource is tagged `Project=glance-ecs`, `ManagedBy=terraform`, and every module pins its Terraform and AWS provider versions.
+Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile`). The screenshots below show the same stack being validated, planned and applied from code. Every resource is tagged `Project=glance-ecs`, `ManagedBy=terraform`, and every module pins its Terraform and AWS provider versions.
 
 `image_tag` has no default, so every apply must state which image it deploys. This stops a local `terraform apply` from silently rolling the service back to an old image.
 
 ![terraform validate](screenshots/terraform%20validate.png)
+*`terraform validate` passing on the modular configuration.*
+
 ![terraform plan](screenshots/terraform%20plan.png)
+*`terraform plan` showing the full stack to be created.*
+
 ![terraform apply](screenshots/terraform%20apply.png)
+*`terraform apply` completing successfully.*
+
 ![ECS running (Terraform)](screenshots/ecs-tf.png)
+*The ECS service running, this time created by Terraform.*
+
 ![Target group healthy (Terraform)](screenshots/glance-tg-tf.png)
+*The Terraform-managed target group passing health checks.*
+
 ![Route 53 records](screenshots/route%2053-tf.png)
+*Route 53 records created by Terraform, including the ALB alias.*
+
 ![Live site (Terraform)](screenshots/Live-Site-tf.png)
+*The site live again, rebuilt from code.*
+
 
 
 ## 4. CI/CD
@@ -97,14 +142,19 @@ Modular Terraform recreating the same stack, with S3 remote state (`use_lockfile
 | **Build & Push** | push to `main`, manual | builds the image, tags with short SHA, pushes to ECR |
 | **Deploy** | after a successful build, manual (`image_tag` input) | `terraform apply`, waits for ECS to stabilise, curls `/health`, fails if unhealthy |
 
-Authentication uses **GitHub OIDC**, with no AWS access keys stored anywhere.
+Authentication uses **GitHub OIDC**, with no AWS access keys stored anywhere. The screenshots below show the pipelines running and the image tags they produce.
 
 **Infra-only changes:** Build & Push ignores changes under `infra/` and docs, so Deploy doesn't run on its own after them. Once an infra PR is merged, run **Actions › Deploy › Run workflow** with the image tag that is currently live.
 
 ![Pipelines](screenshots/ci%3Acd-pipelines.png)
+*The three GitHub Actions workflows running.*
+
 ![Deploy summary](screenshots/ci%3Acd-deploy.png)
+*A Deploy run that applied Terraform and passed the health check.*
+
 ![ECR SHA tag](screenshots/ecr-tag-cicd.png)
-![Live site deployed by the least-privilege CI role](screenshots/live-site-least-priv.png)
+*Images in ECR tagged with the commit SHA that built them.*
+
 
 ---
 
