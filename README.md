@@ -13,6 +13,19 @@ GitHub Actions handles the rest. Pull requests are linted and planned, and merge
 ![Live site deployed by the pipeline](screenshots/live-site-least-priv.png)
 *The live dashboard, deployed end to end by GitHub Actions using the least-privilege CI role.*
 
+## Contents
+
+- [Architecture](#architecture)
+- [Repository structure](#repository-structure)
+- [1. App & container](#1-app--container)
+- [2. ClickOps (round 1)](#2-clickops-round-1)
+- [3. Terraform (round 2)](#3-terraform-round-2)
+- [4. CI/CD](#4-cicd)
+- [Reproduce it](#reproduce-it)
+- [Challenges & lessons](#challenges--lessons)
+- [Security notes](#security-notes)
+- [Credits](#credits)
+
 ---
 
 ## Architecture
