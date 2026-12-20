@@ -11,6 +11,5 @@ variable "domain_name" {
   default = "tm.guledali.co.uk"
 }
 variable "image_tag" {
-  type    = string
-  default = "v2"
+  type = string
 }

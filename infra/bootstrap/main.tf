@@ -1,4 +1,5 @@
 terraform {
+  required_version = ">= 1.5"
   required_providers {
     aws = { source = "hashicorp/aws", version = "~> 6.0" }
   }
@@ -27,7 +28,12 @@ resource "aws_iam_role" "github_actions" {
       Action    = ["sts:AssumeRoleWithWebIdentity", "sts:TagSession"]
       Condition = {
         StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
-        StringLike   = { "token.actions.githubusercontent.com:sub" = "repo:GuledAli30@109614448/glance-ecs@1497271269:*" }
+        StringLike = {
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:GuledAli30@109614448/glance-ecs@1497271269:ref:refs/heads/main",
+            "repo:GuledAli30@109614448/glance-ecs@1497271269:pull_request",
+          ]
+        }
       }
     }]
   })
