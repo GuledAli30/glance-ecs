@@ -1,4 +1,5 @@
 name: Terraform CI
+
 on:
   pull_request:
     paths: ["infra/**"]
@@ -15,22 +16,41 @@ jobs:
       run:
         working-directory: infra
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
         with:
-         terraform_wrapper: false
-      - uses: terraform-linters/setup-tflint@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+          terraform_wrapper: false
+
+      - name: Set up tflint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: eu-west-2
-      - run: terraform fmt -check -recursive
-      - run: terraform init -input=false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialise Terraform
+        run: terraform init -input=false
+
       - name: Get live image tag
         run: |
           IMAGE=$(terraform show -json | jq -r '[.. | objects | select(.type? == "aws_ecs_task_definition")][0].values.container_definitions' | jq -r '.[0].image')
           echo "Live image: $IMAGE"
           echo "TF_VAR_image_tag=${IMAGE##*:}" >> "$GITHUB_ENV"
-      - run: terraform validate
-      - run: tflint --init && tflint --recursive
-      - run: terraform plan -input=false -no-color
+
+      - name: Validate Terraform
+        run: terraform validate
+
+      - name: Run tflint
+        run: tflint --init && tflint --recursive
+
+      - name: Plan terraform changes
+        run: terraform plan -input=false -no-color
