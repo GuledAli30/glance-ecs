@@ -1,4 +1,5 @@
 name: Deploy
+
 on:
   workflow_run:
     workflows: ["Build & Push"]
@@ -26,20 +27,34 @@ jobs:
       run:
         working-directory: infra
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - uses: aws-actions/configure-aws-credentials@v4
+
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: eu-west-2
-      - name: Short tag
+      - name: Set Short image tag
         run: echo "TAG=${TAG::7}" >> $GITHUB_ENV
-      - run: terraform init -input=false
-      - run: terraform plan -input=false -var="image_tag=$TAG" -out=tfplan
-      - run: terraform apply -input=false tfplan
+
+      - name: Initialise Terraform
+        run: terraform init -input=false
+
+      - name: Plan Terraform changes
+        run: terraform plan -input=false -var="image_tag=$TAG" -out=tfplan
+
+      - name: Apply Terraform changes
+        run: terraform apply -input=false tfplan
+
       - name: Wait for ECS to stabilise
         run: aws ecs wait services-stable --cluster glance-cluster --services glance-service
-      - name: Health check
+
+      - name: Check app Health
         run: |
           for i in {1..10}; do
             if curl -fsS https://tm.guledali.co.uk/health | grep -q '"ok"'; then
