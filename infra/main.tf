@@ -10,10 +10,12 @@ module "ecr" {
   name   = var.name
 }
 
-module "acm" {
-  source      = "./modules/acm"
-  domain_name = var.domain_name
-  zone_id     = data.aws_route53_zone.this.zone_id
+module "dns" {
+  source       = "./modules/dns"
+  domain_name  = var.domain_name
+  zone_id      = data.aws_route53_zone.this.zone_id
+  alb_dns_name = module.alb.dns_name
+  alb_zone_id  = module.alb.zone_id
 }
 
 module "alb" {
@@ -21,7 +23,7 @@ module "alb" {
   name            = var.name
   vpc_id          = module.vpc.vpc_id
   subnet_ids      = module.vpc.subnet_ids
-  certificate_arn = module.acm.certificate_arn
+  certificate_arn = module.dns.certificate_arn
 }
 
 module "ecs" {
@@ -36,15 +38,4 @@ module "ecs" {
   image_tag        = var.image_tag
   cpu              = 256
   memory           = 512
-}
-
-resource "aws_route53_record" "app" {
-  zone_id = data.aws_route53_zone.this.zone_id
-  name    = var.domain_name
-  type    = "A"
-  alias {
-    name                   = module.alb.dns_name
-    zone_id                = module.alb.zone_id
-    evaluate_target_health = true
-  }
 }
