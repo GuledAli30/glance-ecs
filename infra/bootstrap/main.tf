@@ -11,7 +11,13 @@ terraform {
   }
 }
 
-provider "aws" { region = "eu-west-2" }
+provider "aws" {
+  region = "eu-west-2"
+
+  default_tags {
+    tags = { Project = "glance-ecs", ManagedBy = "terraform" }
+  }
+}
 
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
