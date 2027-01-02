@@ -6,3 +6,5 @@ variable "alb_sg_id" { type = string }
 variable "target_group_arn" { type = string }
 variable "image" { type = string }
 variable "image_tag" { type = string }
+variable "cpu" { type = number }
+variable "memory" { type = number }
