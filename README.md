@@ -41,7 +41,7 @@ GitHub Actions handles the rest. Pull requests are linted and planned, and merge
 | Registry | Amazon ECR (immutable tags, scan on push) |
 | Compute | ECS Fargate behind an ALB |
 | TLS / DNS | ACM + Route 53 (subdomain delegated from Cloudflare) |
-| IaC | Terraform modules: `vpc`, `ecr`, `acm`, `alb`, `ecs` · S3 backend with native locking · pinned Terraform and provider versions |
+| IaC | Terraform modules: `vpc`, `ecr`, `dns`, `alb`, `ecs` · S3 backend with native locking · pinned Terraform and provider versions |
 | CI/CD | GitHub Actions: Terraform CI · Build & Push · Deploy (OIDC) |
 
 ---
@@ -55,7 +55,7 @@ GitHub Actions handles the rest. Pull requests are linted and planned, and merge
 ├── internal/                # Glance source (+ /health route)
 ├── infra/
 │   ├── bootstrap/           # GitHub OIDC provider + least-privilege CI role
-│   ├── modules/{vpc,ecr,acm,alb,ecs}/
+│   ├── modules/{vpc,ecr,dns,alb,ecs}/
 │   └── main.tf  variables.tf  outputs.tf  provider.tf
 ├── .github/workflows/
 │   ├── terraform-ci.yml     # PRs: fmt, validate, tflint, plan
