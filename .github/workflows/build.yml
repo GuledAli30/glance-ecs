@@ -26,9 +26,23 @@ jobs:
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push
+      - name: Build Image
         run: |
           IMAGE=${{ steps.ecr.outputs.registry }}/glance:${GITHUB_SHA::7}
           docker build -t $IMAGE ./app
+          echo "IMAGE=$IMAGE" >> $GITHUB_ENV
+
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+            image-ref: ${{ env.IMAGE }}
+            severity: HIGH,CRITICAL
+            ignore-unfixed: true
+            exit-code: "1"   
+          
+          
+      - name: Push image
+        run: |    
           docker push $IMAGE
           echo "### 🐳 Pushed \`$IMAGE\`" >> $GITHUB_STEP_SUMMARY
