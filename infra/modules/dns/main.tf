@@ -1,3 +1,5 @@
+data "aws_route53_zone" "this" { name = var.domain_name }
+
 resource "aws_acm_certificate" "this" {
   domain_name       = var.domain_name
   validation_method = "DNS"
@@ -5,7 +7,7 @@ resource "aws_acm_certificate" "this" {
 }
 
 resource "aws_route53_record" "validation" {
-  zone_id         = var.zone_id
+  zone_id         = data.aws_route53_zone.this.zone_id
   name            = tolist(aws_acm_certificate.this.domain_validation_options)[0].resource_record_name
   type            = tolist(aws_acm_certificate.this.domain_validation_options)[0].resource_record_type
   records         = [tolist(aws_acm_certificate.this.domain_validation_options)[0].resource_record_value]
@@ -19,7 +21,7 @@ resource "aws_acm_certificate_validation" "this" {
 }
 
 resource "aws_route53_record" "app" {
-  zone_id = var.zone_id
+  zone_id = data.aws_route53_zone.this.zone_id
   name    = var.domain_name
   type    = "A"
   alias {

@@ -1,4 +1,3 @@
-data "aws_route53_zone" "this" { name = var.domain_name }
 
 module "vpc" {
   source = "./modules/vpc"
@@ -13,7 +12,6 @@ module "ecr" {
 module "dns" {
   source       = "./modules/dns"
   domain_name  = var.domain_name
-  zone_id      = data.aws_route53_zone.this.zone_id
   alb_dns_name = module.alb.dns_name
   alb_zone_id  = module.alb.zone_id
 }
